@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Will you be my Valentine?</title>
+
+  <!-- Confetti library -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg1: #ffd6e7;
+      --bg2: #ffeef6;
+      --card: #ffffffcc;
+      --yes: #ff3b7a;
+      --yesHover: #ff1f68;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      padding: 16px;
+    }
+
+    /* FULL-SCREEN CONFETTI CANVAS */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .card {
+      width: min(720px, 92vw);
+      padding: 26px 22px;
+      background: transparent;
+      backdrop-filter: none;
+      border-radius: 0;
+      text-align: center;
+      box-shadow: none;
+    }
+
+    .art {
+      width: min(260px, 80vw);
+      margin: 0 auto 10px;
+      display: block;
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,.12));
+    }
+
+    h1 {
+      font-size: clamp(26px, 4vw, 44px);
+      margin: 12px 0 18px;
+    }
+
+    .button-zone {
+      position: relative;
+      width: min(520px, 92%);
+      height: 150px;
+      margin: 0 auto;
+      touch-action: none;
+    }
+
+    button {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 16px 24px;
+      font-size: 18px;
+      font-weight: 800;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, background .12s ease;
+    }
+
+    #yesBtn {
+      left: 18%;
+      background: var(--yes);
+      color: #fff;
+    }
+    #yesBtn:hover { background: var(--yesHover); }
+
+    #noBtn {
+      left: 62%;
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 13px;
+      opacity: .7;
+    }
+
+    .yes-end-hint {
+      width: 100%;
+      text-align: center;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .result {
+      display: none;
+      margin-top: 18px;
+      animation: pop .35s ease;
+    }
+
+    .result h2 {
+      font-size: clamp(30px, 4.5vw, 46px);
+      margin: 10px 0;
+    }
+
+    #yesMessage {
+      font-size: clamp(20px, 3vw, 30px);
+      line-height: 1.35;
+      min-height: 4.2em;
+    }
+
+    #noMessage {
+      font-size: clamp(20px, 3vw, 30px);
+      line-height: 1.35;
+      min-height: 4.2em;
+    }
+
+    .fireworks,
+    .no-image {
+      width: min(380px, 90vw);
+      margin: 0 auto;
+      display: block;
+    }
+
+    #noPreview {
+      display: none;
+      margin-top: 12px;
+    }
+
+
+    #introScreen {
+      width: min(520px, 92vw);
+      padding: 24px 20px;
+      border-radius: 20px;
+      text-align: center;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    #revealBtn {
+      position: static;
+      top: auto;
+      transform: none;
+      margin-top: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      border-radius: 999px;
+      background: #111827;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+    }
+
+    .back-btn {
+      position: static;
+      top: auto;
+      transform: none;
+      margin-top: 14px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      border-radius: 999px;
+      background: #111827;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+    }
+
+    #noResult {
+      position: relative;
+      padding-top: 48px;
+    }
+
+    #backFromNo {
+      position: absolute;
+      top: 0;
+      right: 0;
+      margin-top: 0;
+      z-index: 2;
+    }
+
+    @keyframes pop {
+      from { transform: scale(.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <audio id="yesSong" preload="auto">
+    <source src="assets/yes-song.mp3" type="audio/mpeg" />
+  </audio>
+
+  <audio id="noSong" preload="auto">
+    <source src="assets/no-song.mp3" type="audio/mpeg" />
+  </audio>
+
+  <audio id="mainSong" preload="auto" autoplay loop playsinline>
+    <source src="assets/main-song.mp3" type="audio/mpeg" />
+  </audio>
+
+  <section id="introScreen">
+    <h2>Click here to reveal the question</h2>
+    <button id="revealBtn" type="button">Click</button>
+  </section>
+
+  <main class="card" id="appContent" hidden>
+
+    <h1 id="mainTitle">Ponnu♥️ will you be my valentine?</h1>
+
+    <section class="button-zone" id="zone">
+      <button id="yesBtn">Yes</button>
+      <button id="noBtn">No</button>
+    </section>
+
+    <!-- HINT -->
+    <div class="hint" id="hint">Please say yes 🥺🫶</div>
+
+    <img id="noPreview" class="no-image" alt="No click photo" />
+
+    <section class="result" id="result">
+      <h2 id="yesMessage"></h2>
+      <img
+        class="fireworks"
+        src="assets/yes-image.jpeg"
+        alt="Fireworks"
+      />
+      <!-- HINT -->
+    <div class="hint yes-end-hint">To Us and forever 🥺🫶</div>
+      <button class="back-btn" id="backFromYes" type="button">Back</button>
+    </section>
+
+    <section class="result" id="noResult">
+      <h2 id="noMessage"></h2>
+      <img
+        id="noResultImage"
+        class="no-image"
+        src="assets/yes-image.jpeg"
+        alt="Cute memory"
+      />
+      <div class="hint">Still my favorite person 🫶</div>
+      <button class="back-btn" id="backFromNo" type="button">Back to question</button>
+    </section>
+  </main>
+
+  <script>
+    const introScreen = document.getElementById("introScreen");
+    const revealBtn = document.getElementById("revealBtn");
+    const appContent = document.getElementById("appContent");
+    const zone = document.getElementById("zone");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const result = document.getElementById("result");
+    const noResult = document.getElementById("noResult");
+    const yesMessage = document.getElementById("yesMessage");
+    const noMessage = document.getElementById("noMessage");
+    const hint = document.getElementById("hint");
+    const mainTitle = document.getElementById("mainTitle");
+    const noPreview = document.getElementById("noPreview");
+    const noResultImage = document.getElementById("noResultImage");
+    const yesSong = document.getElementById("yesSong");
+    const noSong = document.getElementById("noSong");
+    const mainSong = document.getElementById("mainSong");
+    const backFromYes = document.getElementById("backFromYes");
+    const backFromNo = document.getElementById("backFromNo");
+    const noPhotos = [
+      "assets/no1.jpeg",
+      "assets/no2.jpeg",
+      "assets/no3.jpeg"
+    ];
+    let noClickCount = 0;
+    const maxNoMoves = 2;
+    const yesMessageText = "You make my world brighter every day chakkare and im so lucky to have you my baby and thank you for everything you did im so grateful to have you in my life as my love💖! 🎉";
+    let yesTypingTimer = null;
+    const noMessageText = `I knew you will click on "NO" 😔....Naladaaa..Mindendaa iyaal poooo🤧 but its okay kyuki i still love you more than anything❤️ But punishment und iyaalk for this huhh🙁 Now you have to send me SEXY Pics (3 Atleast) 😈`;
+    let noTypingTimer = null;
+
+    function playYesSong() {
+      yesSong.pause();
+      yesSong.currentTime = 0;
+      yesSong.load();
+      const playPromise = yesSong.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    /* ---------- CONFETTI ---------- */
+    const confettiCanvas = document.getElementById("confettiCanvas");
+
+    function resizeConfettiCanvas() {
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+      confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+      confettiCanvas.style.width = "100vw";
+      confettiCanvas.style.height = "100vh";
+    }
+
+    resizeConfettiCanvas();
+
+    function startMainSong() {
+      mainSong.play().catch(() => {});
+    }
+
+    window.addEventListener("pointerdown", startMainSong, { once: true });
+
+    revealBtn.addEventListener("click", () => {
+      introScreen.style.display = "none";
+      appContent.hidden = false;
+      startMainSong();
+    });
+
+    window.addEventListener("resize", resizeConfettiCanvas);
+    window.addEventListener("orientationchange", () => setTimeout(resizeConfettiCanvas, 150));
+
+    function resetToMainQuestion() {
+      mainTitle.style.display = "block";
+      zone.style.display = "block";
+      hint.style.display = "block";
+      noPreview.style.display = "none";
+      result.style.display = "none";
+      noResult.style.display = "none";
+
+      if (yesTypingTimer) {
+        clearInterval(yesTypingTimer);
+        yesTypingTimer = null;
+      }
+      if (noTypingTimer) {
+        clearInterval(noTypingTimer);
+        noTypingTimer = null;
+      }
+
+      yesMessage.textContent = "";
+      noMessage.textContent = "";
+
+      noClickCount = 0;
+      noBtn.style.left = "62%";
+      noBtn.style.top = "";
+      noBtn.style.transform = "translateY(-50%)";
+
+      yesSong.pause();
+      yesSong.currentTime = 0;
+      noSong.pause();
+      noSong.currentTime = 0;
+      mainSong.currentTime = 0;
+      startMainSong();
+    }
+
+    if (backFromYes) backFromYes.addEventListener("click", resetToMainQuestion);
+    if (backFromNo) backFromNo.addEventListener("click", resetToMainQuestion);
+
+    const confettiInstance = confetti.create(confettiCanvas, {
+      resize: false,
+      useWorker: true
+    });
+
+    function fullScreenConfetti() {
+      const end = Date.now() + 1600;
+
+      (function frame() {
+        confettiInstance({
+          particleCount: 12,
+          spread: 90,
+          startVelocity: 45,
+          ticks: 180,
+          origin: { x: Math.random(), y: Math.random() * 0.3 }
+        });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+
+      setTimeout(() => {
+        confettiInstance({
+          particleCount: 300,
+          spread: 140,
+          startVelocity: 60,
+          ticks: 220,
+          origin: { x: 0.5, y: 0.55 }
+        });
+      }, 300);
+    }
+
+   
+    /* ---------- NO BUTTON RUNS AWAY ---------- */
+    function clamp(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function typeYesMessage() {
+      if (yesTypingTimer) clearInterval(yesTypingTimer);
+      yesMessage.textContent = "";
+      let i = 0;
+      yesTypingTimer = setInterval(() => {
+        yesMessage.textContent += yesMessageText.charAt(i);
+        i += 1;
+        if (i >= yesMessageText.length) {
+          clearInterval(yesTypingTimer);
+          yesTypingTimer = null;
+        }
+      }, 55);
+    }
+
+    function typeNoMessage() {
+      if (noTypingTimer) clearInterval(noTypingTimer);
+      noMessage.textContent = "";
+      let i = 0;
+      noTypingTimer = setInterval(() => {
+        noMessage.textContent += noMessageText.charAt(i);
+        i += 1;
+        if (i >= noMessageText.length) {
+          clearInterval(noTypingTimer);
+          noTypingTimer = null;
+        }
+      }, 55);
+    }
+
+    function moveNo(px, py) {
+      const z = zone.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+
+      let dx = (b.left + b.width / 2) - px;
+      let dy = (b.top + b.height / 2) - py;
+      let mag = Math.hypot(dx, dy) || 1;
+      dx /= mag;
+      dy /= mag;
+
+      let newLeft = (b.left - z.left) + dx * 150;
+      let newTop  = (b.top - z.top) + dy * 150;
+
+      newLeft = clamp(newLeft, 0, z.width - b.width);
+      newTop  = clamp(newTop, 0, z.height - b.height);
+
+      noBtn.style.left = newLeft + "px";
+      noBtn.style.top = newTop + "px";
+      noBtn.style.transform = "none";
+    }
+
+    noBtn.addEventListener("click", (e) => {
+      if (zone.style.display === "none") return;
+
+      noClickCount += 1;
+
+      if (noClickCount <= maxNoMoves) {
+        noPreview.src = noPhotos[noClickCount - 1];
+        noPreview.style.display = "block";
+        moveNo(e.clientX, e.clientY);
+        return;
+      }
+
+      zone.style.display = "none";
+      hint.style.display = "none";
+      noPreview.style.display = "none";
+      result.style.display = "none";
+      noResultImage.src = noPhotos[2];
+      noResult.style.display = "block";
+      typeNoMessage();
+      mainSong.pause();
+      mainSong.currentTime = 0;
+      noSong.pause();
+      noSong.currentTime = 0;
+      yesSong.pause();
+      yesSong.currentTime = 0;
+      noSong.currentTime = 0;
+      noSong.play().catch(() => {});
+      mainTitle.style.display = "none";
+    });
+
+    /* ---------- YES CLICK ---------- */
+    yesBtn.addEventListener("click", () => {
+      playYesSong();
+      mainTitle.style.display = "none";
+      zone.style.display = "none";
+      hint.style.display = "none";     // HIDE THE HINT
+      result.style.display = "block";
+      noResult.style.display = "none";
+      noPreview.style.display = "none";
+      typeYesMessage();
+      mainSong.pause();
+      mainSong.currentTime = 0;
+      noSong.pause();
+      noSong.currentTime = 0;
+      resizeConfettiCanvas();
+      fullScreenConfetti();
+    });
+  </script>
+</body>
+</html>
+
+
+
